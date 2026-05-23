@@ -1,0 +1,675 @@
+{% extends "layout.html" %}
+
+{% block head %}
+<style>
+    .models-hero {
+        background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        border-radius: 16px;
+        color: #fff;
+        padding: 28px 32px;
+        margin-bottom: 28px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 12px 40px rgba(48, 43, 99, 0.35);
+    }
+    .models-hero::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 320px;
+        height: 320px;
+        background: radial-gradient(circle, rgba(52, 152, 219, 0.25) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+    .models-hero h3 { font-weight: 700; letter-spacing: 0.5px; }
+    .stat-pill {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 12px;
+        padding: 14px 18px;
+        backdrop-filter: blur(8px);
+    }
+    .stat-pill .val {
+        font-size: 1.5rem;
+        font-weight: 700;
+        background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    .token-bar-wrap { margin-bottom: 10px; }
+    .token-bar-wrap .label-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: rgba(255,255,255,0.75);
+        margin-bottom: 4px;
+    }
+    .token-bar {
+        height: 8px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    .token-bar .fill {
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        transition: width 0.6s ease;
+    }
+    .model-card {
+        background: linear-gradient(160deg, #1a1a2e 0%, #16213e 100%);
+        border: 1px solid rgba(102, 126, 234, 0.35);
+        border-radius: 16px;
+        color: #e8eaf6;
+        height: 100%;
+        transition: transform 0.25s, box-shadow 0.25s;
+        position: relative;
+        overflow: hidden;
+    }
+    .model-card::after {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+    }
+    .model-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 16px 48px rgba(102, 126, 234, 0.25);
+    }
+    .model-card.is-default {
+        border-color: #f39c12;
+        box-shadow: 0 0 24px rgba(243, 156, 18, 0.2);
+    }
+    .model-card.is-default::after {
+        background: linear-gradient(90deg, #f39c12, #e74c3c);
+    }
+    .model-card .card-body { padding: 1.25rem; }
+    .model-card .provider-badge {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        opacity: 0.7;
+    }
+    .model-card .model-name {
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin: 6px 0;
+    }
+    .model-card .model-code {
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+        color: #90caf9;
+        word-break: break-all;
+    }
+    .model-card .mini-stat {
+        font-size: 0.75rem;
+        color: rgba(255,255,255,0.55);
+    }
+    .model-card .mini-stat strong { color: #81d4fa; }
+    .model-card .btn-group-actions .btn {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+    }
+    .empty-showcase {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 60px 20px;
+        color: #6c757d;
+        background: rgba(0,0,0,0.02);
+        border-radius: 16px;
+        border: 2px dashed #dee2e6;
+    }
+    .pagination-models .page-link {
+        color: #667eea;
+        border-color: #e9ecef;
+    }
+    .pagination-models .page-item.active .page-link {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-color: transparent;
+    }
+    #chatTestModal .modal-content {
+        background: #1a1a2e;
+        color: #e8eaf6;
+        border: 1px solid rgba(102, 126, 234, 0.4);
+    }
+    #chatTestModal .form-control, #chatTestModal .form-select {
+        background: rgba(255,255,255,0.06);
+        border-color: rgba(255,255,255,0.15);
+        color: #fff;
+    }
+    #chatTestModal .chat-reply {
+        background: rgba(102, 126, 234, 0.15);
+        border-radius: 12px;
+        padding: 14px;
+        min-height: 80px;
+        max-height: 320px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        font-size: 0.9rem;
+    }
+    #chatTestModal .chat-reply.streaming::after {
+        content: '▋';
+        animation: blink 0.8s step-end infinite;
+        color: #00d2ff;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    #modelFormModal .form-text { font-size: 0.75rem; }
+</style>
+{% end %}
+
+{% block body %}
+<div class="models-hero">
+    <div class="row align-items-center position-relative">
+        <div class="col-lg-5 mb-3 mb-lg-0">
+            <h3><i class="fas fa-brain me-2"></i>模型引擎</h3>
+            <p class="mb-2 opacity-75 small">OpenAI 兼容 API · 可视化配置 · 对话测试 · Token 统计</p>
+            <p class="mb-0 small"><i class="fas fa-star text-warning me-1"></i>系统默认：<strong>{{ default_model_name }}</strong></p>
+        </div>
+        <div class="col-lg-7">
+            <div class="row g-2">
+                <div class="col-6 col-md-3">
+                    <div class="stat-pill text-center">
+                        <div class="val">{{ global_stats['model_count'] }}</div>
+                        <div class="small opacity-75">已接入模型</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-pill text-center">
+                        <div class="val">{{ global_stats['total_requests'] }}</div>
+                        <div class="small opacity-75">累计调用</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-pill text-center">
+                        <div class="val">{{ global_stats['prompt_tokens'] }}</div>
+                        <div class="small opacity-75">Prompt Tokens</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-pill text-center">
+                        <div class="val">{{ global_stats['completion_tokens'] }}</div>
+                        <div class="small opacity-75">Completion Tokens</div>
+                    </div>
+                </div>
+            </div>
+            {% if usage_ranking %}
+            <div class="mt-3">
+                {% for u in usage_ranking[:5] %}
+                {% set t = u['total_prompt_tokens'] + u['total_completion_tokens'] %}
+                {% set pct = (t * 100 / max_usage_tokens) if max_usage_tokens else 0 %}
+                <div class="token-bar-wrap">
+                    <div class="label-row">
+                        <span>{{ u['name'] }}{% if u['is_default'] %} ★{% end %}</span>
+                        <span>{{ t }} tokens</span>
+                    </div>
+                    <div class="token-bar"><div class="fill" style="width: {{ pct }}%"></div></div>
+                </div>
+                {% end %}
+            </div>
+            {% end %}
+        </div>
+    </div>
+</div>
+
+<div class="page-title">
+    <h5 class="text-muted mb-0">模型橱窗 <span class="badge bg-secondary">{{ total_count }}</span></h5>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modelFormModal" onclick="resetModelForm()">
+        <i class="fas fa-plus me-1"></i> 接入新模型
+    </button>
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+    {% for m in models %}
+    <div class="col">
+        <div class="model-card {% if m['is_default'] %}is-default{% end %} {% if not m['is_active'] %}opacity-75{% end %}">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="provider-badge">{{ m['provider'] or 'Custom' }}</span>
+                    {% if m['is_default'] %}
+                    <span class="badge bg-warning text-dark">系统默认</span>
+                    {% elif not m['is_active'] %}
+                    <span class="badge bg-secondary">已禁用</span>
+                    {% else %}
+                    <span class="badge bg-success bg-opacity-25 text-success">运行中</span>
+                    {% end %}
+                </div>
+                <div class="model-name">{{ m['name'] }}</div>
+                <div class="model-code mb-3">{{ m['model_code'] }}</div>
+                <div class="mini-stat mb-1">Base: <span class="text-truncate d-inline-block" style="max-width:100%">{{ m['base_url'] }}</span></div>
+                <div class="mini-stat mb-3">
+                    <strong>{{ m['total_requests'] }}</strong> 次调用 ·
+                    P <strong>{{ m['total_prompt_tokens'] }}</strong> /
+                    C <strong>{{ m['total_completion_tokens'] }}</strong>
+                </div>
+                <div class="btn-group-actions mt-auto d-flex flex-wrap gap-1">
+                    <button type="button" class="btn btn-outline-light btn-sm btn-test-chat"
+                            data-id="{{ m['id'] }}" data-name="{{ m['name'] }}"
+                            data-stream="{{ m['stream_enabled'] }}">
+                        <i class="fas fa-comment-dots"></i> 测试
+                    </button>
+                    <button type="button" class="btn btn-outline-info btn-sm btn-edit-model" data-id="{{ m['id'] }}">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    {% if not m['is_default'] %}
+                    <button type="button" class="btn btn-outline-warning btn-sm btn-set-default" data-id="{{ m['id'] }}">
+                        <i class="fas fa-star"></i>
+                    </button>
+                    {% end %}
+                    <button type="button" class="btn btn-outline-danger btn-sm btn-delete-model" data-id="{{ m['id'] }}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col empty-showcase">
+        <i class="fas fa-robot fa-3x mb-3 opacity-50"></i>
+        <p>暂无模型服务，点击「接入新模型」开始配置 OpenAI 兼容接口</p>
+    </div>
+    {% end %}
+</div>
+
+{% if total_pages > 1 %}
+<nav class="mb-4">
+    <ul class="pagination pagination-models justify-content-center">
+        <li class="page-item {% if page <= 1 %}disabled{% end %}">
+            <a class="page-link" href="?page={{ page - 1 }}">&laquo;</a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+        <li class="page-item {% if p == page %}active{% end %}">
+            <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+        </li>
+        {% end %}
+        <li class="page-item {% if page >= total_pages %}disabled{% end %}">
+            <a class="page-link" href="?page={{ page + 1 }}">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+{% end %}
+
+{% if recent_logs %}
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-bold"><i class="fas fa-chart-line me-2 text-primary"></i>最近 Token 消耗</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">时间</th>
+                        <th>模型</th>
+                        <th>来源</th>
+                        <th>Prompt</th>
+                        <th>Completion</th>
+                        <th class="pe-3">合计</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td class="ps-3"><small>{{ log['create_at'] }}</small></td>
+                        <td>{{ log['model_name'] }}</td>
+                        <td><span class="badge bg-light text-dark">{{ log['source'] }}</span></td>
+                        <td>{{ log['prompt_tokens'] }}</td>
+                        <td>{{ log['completion_tokens'] }}</td>
+                        <td class="pe-3 fw-bold">{{ log['total_tokens'] }}</td>
+                    </tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% end %}
+
+<!-- 配置模态框 -->
+<div class="modal fade" id="modelFormModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modelFormTitle">接入新模型</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modelId">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">显示名称 <span class="text-danger">*</span></label>
+                        <input type="text" id="modelName" class="form-control" placeholder="如：DeepSeek V4">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">服务商</label>
+                        <input type="text" id="modelProvider" class="form-control" placeholder="如：DeepSeek">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">模型标识 model <span class="text-danger">*</span></label>
+                        <input type="text" id="modelCode" class="form-control" placeholder="deepseek-chat">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Base URL <span class="text-danger">*</span></label>
+                        <input type="text" id="modelBaseUrl" class="form-control" placeholder="https://api.deepseek.com">
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label">API Key <span class="text-danger">*</span></label>
+                        <input type="password" id="modelApiKey" class="form-control" placeholder="sk-...">
+                        <div class="form-text" id="apiKeyHint">密钥仅保存在本地数据库，请勿提交到版本库</div>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label">System Prompt</label>
+                        <textarea id="modelSystemPrompt" class="form-control" rows="2">You are a helpful assistant</textarea>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">reasoning_effort</label>
+                        <select id="modelReasoning" class="form-select">
+                            <option value="">（不设置）</option>
+                            <option value="low">low</option>
+                            <option value="medium">medium</option>
+                            <option value="high">high</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="modelStream">
+                            <label class="form-check-label" for="modelStream">启用 Stream</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="modelActive" checked>
+                            <label class="form-check-label" for="modelActive">启用模型</label>
+                        </div>
+                    </div>
+                    <div class="col-12 mb-3" id="defaultOnCreateWrap">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="modelDefaultOnCreate">
+                            <label class="form-check-label" for="modelDefaultOnCreate">设为系统默认（全局优先调用）</label>
+                        </div>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label">extra_body (JSON)</label>
+                        <textarea id="modelExtraBody" class="form-control font-monospace" rows="3" placeholder='{"thinking": {"type": "enabled"}}'>{}</textarea>
+                        <div class="form-text">扩展参数，如 DeepSeek 思考模式等</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveModelBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 对话测试 -->
+<div class="modal fade" id="chatTestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="fas fa-flask me-2"></i>对话测试 — <span id="testModelName"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="testModelId">
+                <div class="mb-3">
+                    <label class="form-label">用户消息</label>
+                    <textarea id="testMessage" class="form-control" rows="3" placeholder="Hello">Hello</textarea>
+                </div>
+                <button type="button" class="btn btn-info w-100 mb-3" id="runTestBtn">
+                    <i class="fas fa-paper-plane me-1"></i> 发送测试
+                </button>
+                <label class="form-label">模型回复</label>
+                <div class="chat-reply" id="testReply">（等待测试…）</div>
+                <div class="mt-2 small text-muted" id="testUsage"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% end %}
+
+{% block scripts %}
+<script>
+function getCookie(name) {
+    var r = document.cookie.match("\\b" + name + "=([^;]*)\\b");
+    return r ? r[1] : undefined;
+}
+const xsrf = getCookie("_xsrf");
+const formModal = new bootstrap.Modal(document.getElementById('modelFormModal'));
+const chatModal = new bootstrap.Modal(document.getElementById('chatTestModal'));
+
+function postAction(params) {
+    params.append('_xsrf', xsrf);
+    return fetch('/admin/models/action', { method: 'POST', body: params }).then(r => r.json());
+}
+
+function resetModelForm() {
+    document.getElementById('modelFormTitle').textContent = '接入新模型';
+    document.getElementById('modelId').value = '';
+    document.getElementById('modelName').value = '';
+    document.getElementById('modelProvider').value = '';
+    document.getElementById('modelCode').value = '';
+    document.getElementById('modelBaseUrl').value = 'https://api.deepseek.com';
+    document.getElementById('modelApiKey').value = '';
+    document.getElementById('modelApiKey').placeholder = 'sk-...';
+    document.getElementById('modelSystemPrompt').value = 'You are a helpful assistant';
+    document.getElementById('modelReasoning').value = 'high';
+    document.getElementById('modelStream').checked = false;
+    document.getElementById('modelActive').checked = true;
+    document.getElementById('modelDefaultOnCreate').checked = false;
+    document.getElementById('modelExtraBody').value = '{"thinking": {"type": "enabled"}}';
+    document.getElementById('defaultOnCreateWrap').style.display = 'block';
+    document.getElementById('apiKeyHint').textContent = '密钥仅保存在本地数据库，请勿提交到版本库';
+}
+
+function collectFormParams() {
+    const p = new URLSearchParams();
+    p.append('name', document.getElementById('modelName').value);
+    p.append('provider', document.getElementById('modelProvider').value);
+    p.append('model_code', document.getElementById('modelCode').value);
+    p.append('base_url', document.getElementById('modelBaseUrl').value);
+    p.append('api_key', document.getElementById('modelApiKey').value);
+    p.append('system_prompt', document.getElementById('modelSystemPrompt').value);
+    p.append('reasoning_effort', document.getElementById('modelReasoning').value);
+    p.append('stream_enabled', document.getElementById('modelStream').checked ? '1' : '0');
+    p.append('is_active', document.getElementById('modelActive').checked ? '1' : '0');
+    p.append('extra_body', document.getElementById('modelExtraBody').value || '{}');
+    return p;
+}
+
+document.getElementById('saveModelBtn').addEventListener('click', function() {
+    const id = document.getElementById('modelId').value;
+    const p = collectFormParams();
+    if (id) {
+        p.append('action', 'edit');
+        p.append('id', id);
+    } else {
+        p.append('action', 'add');
+        p.append('is_default', document.getElementById('modelDefaultOnCreate').checked ? '1' : '0');
+    }
+    postAction(p).then(d => {
+        if (d.status === 'success') location.reload();
+        else alert(d.message || '保存失败');
+    });
+});
+
+function editModel(id) {
+    const p = new URLSearchParams();
+    p.append('action', 'get');
+    p.append('id', id);
+    postAction(p).then(d => {
+        if (d.status !== 'success') { alert(d.message); return; }
+        const m = d.model;
+        document.getElementById('modelFormTitle').textContent = '编辑模型';
+        document.getElementById('modelId').value = m.id;
+        document.getElementById('modelName').value = m.name;
+        document.getElementById('modelProvider').value = m.provider || '';
+        document.getElementById('modelCode').value = m.model_code;
+        document.getElementById('modelBaseUrl').value = m.base_url;
+        document.getElementById('modelApiKey').value = m.has_api_key ? '********' : '';
+        document.getElementById('modelApiKey').placeholder = '留空或 ******** 表示不修改';
+        document.getElementById('modelSystemPrompt').value = m.system_prompt || '';
+        document.getElementById('modelReasoning').value = m.reasoning_effort || '';
+        document.getElementById('modelStream').checked = m.stream_enabled === 1;
+        document.getElementById('modelActive').checked = m.is_active === 1;
+        document.getElementById('modelExtraBody').value = m.extra_body || '{}';
+        document.getElementById('defaultOnCreateWrap').style.display = 'none';
+        formModal.show();
+    });
+}
+
+function deleteModel(id) {
+    if (!confirm('确定删除该模型服务？')) return;
+    const p = new URLSearchParams();
+    p.append('action', 'delete');
+    p.append('id', id);
+    postAction(p).then(d => {
+        if (d.status === 'success') location.reload();
+        else alert(d.message);
+    });
+}
+
+function setDefault(id) {
+    const p = new URLSearchParams();
+    p.append('action', 'set_default');
+    p.append('id', id);
+    postAction(p).then(d => {
+        if (d.status === 'success') location.reload();
+        else alert(d.message);
+    });
+}
+
+let currentTestStream = false;
+let streamAbortController = null;
+
+function openTestChat(id, name, streamEnabled) {
+    document.getElementById('testModelId').value = id;
+    document.getElementById('testModelName').textContent = name;
+    currentTestStream = streamEnabled === '1' || streamEnabled === 1;
+    const replyEl = document.getElementById('testReply');
+    replyEl.textContent = '（等待测试…）';
+    replyEl.classList.remove('streaming');
+    document.getElementById('testUsage').textContent = currentTestStream
+        ? '已启用 Stream，回复将逐字显示' : '';
+    chatModal.show();
+}
+
+function runNormalTest(btn) {
+    document.getElementById('testReply').classList.remove('streaming');
+    document.getElementById('testReply').textContent = '请求中…';
+    const p = new URLSearchParams();
+    p.append('action', 'test');
+    p.append('id', document.getElementById('testModelId').value);
+    p.append('message', document.getElementById('testMessage').value);
+    postAction(p).then(d => {
+        btn.disabled = false;
+        if (d.status === 'success') {
+            document.getElementById('testReply').textContent = d.content;
+            const u = d.usage || {};
+            document.getElementById('testUsage').textContent =
+                'Token: prompt ' + (u.prompt_tokens || 0) + ' + completion ' + (u.completion_tokens || 0);
+        } else {
+            document.getElementById('testReply').textContent = '错误: ' + (d.message || '未知');
+        }
+    }).catch(() => { btn.disabled = false; });
+}
+
+async function runStreamTest(btn) {
+    const replyEl = document.getElementById('testReply');
+    replyEl.textContent = '';
+    replyEl.classList.add('streaming');
+    document.getElementById('testUsage').textContent = '连接中…';
+
+    if (streamAbortController) streamAbortController.abort();
+    streamAbortController = new AbortController();
+
+    const p = new URLSearchParams();
+    p.append('id', document.getElementById('testModelId').value);
+    p.append('message', document.getElementById('testMessage').value);
+    p.append('_xsrf', xsrf);
+
+    try {
+        const response = await fetch('/admin/models/stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: p.toString(),
+            signal: streamAbortController.signal,
+        });
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.message || '请求失败 ' + response.status);
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split('\n\n');
+            buffer = parts.pop() || '';
+            for (const part of parts) {
+                const line = part.trim();
+                if (!line.startsWith('data:')) continue;
+                let event;
+                try {
+                    event = JSON.parse(line.slice(5).trim());
+                } catch (e) { continue; }
+                if (event.type === 'delta' && event.content) {
+                    replyEl.textContent += event.content;
+                    replyEl.scrollTop = replyEl.scrollHeight;
+                } else if (event.type === 'usage') {
+                    document.getElementById('testUsage').textContent =
+                        'Token: prompt ' + (event.prompt_tokens || 0) +
+                        ' + completion ' + (event.completion_tokens || 0);
+                } else if (event.type === 'error') {
+                    replyEl.textContent += '\n[错误] ' + event.message;
+                } else if (event.type === 'done') {
+                    replyEl.classList.remove('streaming');
+                }
+            }
+        }
+        replyEl.classList.remove('streaming');
+        if (!replyEl.textContent) replyEl.textContent = '(无文本返回)';
+    } catch (err) {
+        if (err.name !== 'AbortError') {
+            replyEl.classList.remove('streaming');
+            replyEl.textContent = '错误: ' + err.message;
+        }
+    } finally {
+        btn.disabled = false;
+        streamAbortController = null;
+    }
+}
+
+document.getElementById('runTestBtn').addEventListener('click', function() {
+    const btn = this;
+    btn.disabled = true;
+    if (currentTestStream) {
+        runStreamTest(btn);
+    } else {
+        runNormalTest(btn);
+    }
+});
+
+document.getElementById('chatTestModal').addEventListener('hidden.bs.modal', function() {
+    if (streamAbortController) streamAbortController.abort();
+});
+
+document.querySelectorAll('.btn-test-chat').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        openTestChat(this.dataset.id, this.dataset.name, this.dataset.stream);
+    });
+});
+document.querySelectorAll('.btn-edit-model').forEach(function(btn) {
+    btn.addEventListener('click', function() { editModel(this.dataset.id); });
+});
+document.querySelectorAll('.btn-set-default').forEach(function(btn) {
+    btn.addEventListener('click', function() { setDefault(this.dataset.id); });
+});
+document.querySelectorAll('.btn-delete-model').forEach(function(btn) {
+    btn.addEventListener('click', function() { deleteModel(this.dataset.id); });
+});
+</script>
+{% end %}

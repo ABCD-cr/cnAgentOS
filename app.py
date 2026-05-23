@@ -14,8 +14,14 @@ from app.controllers.auth import LoginHandler
 from app.controllers.auth import LogoutHandler
 from app.controllers.home import IndexHandler
 from app.controllers.admin import AdminLoginHandler, AdminIndexHandler, UserManagementHandler, UserActionHandler
+from app.controllers.admin import FunctionManagementHandler, RoleManagementHandler, PermissionManagementHandler
+from app.controllers.admin import FunctionActionHandler, RoleActionHandler, PermissionActionHandler
+from app.controllers.admin import SidebarMenuHandler
+from app.controllers.admin import ModelEngineManagementHandler, ModelEngineActionHandler
+from app.controllers.admin import ModelEngineStreamTestHandler
 #引入db - model层
-from app.models.db import init_db
+from app.models.rbac import RoleRepository
+from app.models.db import init_db, init_seed_data
 from app.models.user import UserRepository
 
 
@@ -87,15 +93,38 @@ def make_app():
             (r"/admin/login", AdminLoginHandler),
             (r"/admin/index", AdminIndexHandler),
             (r"/admin/users", UserManagementHandler),
-            (r"/admin/users/action", UserActionHandler)
+            (r"/admin/users/action", UserActionHandler),
+            (r"/admin/functions", FunctionManagementHandler),
+            (r"/admin/functions/action", FunctionActionHandler),
+            (r"/admin/roles", RoleManagementHandler),
+            (r"/admin/roles/action", RoleActionHandler),
+            (r"/admin/permissions", PermissionManagementHandler),
+            (r"/admin/permissions/action", PermissionActionHandler),
+            (r"/admin/api/sidebar", SidebarMenuHandler),
+            (r"/admin/models", ModelEngineManagementHandler),
+            (r"/admin/models/action", ModelEngineActionHandler),
+            (r"/admin/models/stream", ModelEngineStreamTestHandler),
         ], **settings)
 
 if __name__ == "__main__":
     init_db()
-    # 初始化管理员账号
+    init_seed_data()
+    # 初始化管理员账号并绑定超级管理员角色
     if not UserRepository.get_user_by_username("admin"):
-        UserRepository.create_user("admin", "admin888")
+        super_role = next((r for r in RoleRepository.get_all() if r["is_system"] == 1), None)
+        super_role_id = super_role["id"] if super_role else None
+        UserRepository.create_user("admin", "admin888", super_role_id)
         print("已创建默认管理员账号: admin / admin888")
+    # 兜底：若admin存在但未绑定角色，补绑定
+    admin_user = UserRepository.get_user_by_username("admin")
+    if admin_user and admin_user.get("role_id") is None:
+        super_role = next((r for r in RoleRepository.get_all() if r["is_system"] == 1), None)
+        if super_role:
+            from app.models.db import get_connection
+            with get_connection() as conn:
+                conn.execute("UPDATE users SET role_id = ? WHERE id = ?", (super_role["id"], admin_user["id"]))
+                conn.commit()
+            print("已补绑定 admin 到超级管理员角色")
     
     app = make_app()
     app.listen(10086)

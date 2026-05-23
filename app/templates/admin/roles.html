@@ -1,0 +1,158 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<div class="page-title">
+    <h3>角色管理</h3>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#roleModal" onclick="resetRoleForm()">
+        <i class="fas fa-plus me-1"></i> 新增角色
+    </button>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>角色列表</h5>
+            </div>
+            <div class="list-group list-group-flush" id="roleList">
+                {% for r in roles %}
+                <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center role-item"
+                   data-id="{{ r['id'] }}" data-name="{{ r['name'] }}"
+                   data-description="{{ r['description'] }}" data-is-system="{{ r['is_system'] }}">
+                    <span>
+                        <i class="fas fa-user-tag me-2 text-primary"></i>{{ r['name'] }}
+                    </span>
+                    {% if r['is_system'] == 1 %}
+                    <span class="badge bg-warning text-dark">系统内置</span>
+                    {% end %}
+                </a>
+                {% end %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card" id="roleDetailCard">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>角色详情</h5>
+                <div id="roleActions"></div>
+            </div>
+            <div class="card-body" id="roleDetailBody">
+                <p class="text-muted text-center py-5">请从左侧选择一个角色查看详情</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="roleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="roleModalTitle">新增角色</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="roleId">
+                <div class="mb-3">
+                    <label class="form-label">角色名称 <span class="text-danger">*</span></label>
+                    <input type="text" id="roleName" class="form-control" placeholder="如：编辑员">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">角色描述</label>
+                    <textarea id="roleDesc" class="form-control" rows="3" placeholder="描述该角色的职责"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveRoleBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% end %}
+
+{% block scripts %}
+<script>
+    function getCookie(name) {
+        var r = document.cookie.match("\\b" + name + "=([^;]*)\\b");
+        return r ? r[1] : undefined;
+    }
+    const xsrf = getCookie("_xsrf");
+
+    function resetRoleForm() {
+        document.getElementById('roleId').value = '';
+        document.getElementById('roleName').value = '';
+        document.getElementById('roleDesc').value = '';
+        document.getElementById('roleModalTitle').textContent = '新增角色';
+    }
+
+    document.querySelectorAll('.role-item').forEach(function(el) {
+        el.addEventListener('click', function(e) {
+            e.preventDefault();
+            var id = this.dataset.id;
+            var name = this.dataset.name;
+            var desc = this.dataset.description;
+            var isSystem = this.dataset.isSystem === '1';
+
+            var body = document.getElementById('roleDetailBody');
+            body.innerHTML = '<table class="table table-borderless mb-0">' +
+                '<tr><td style="width:100px" class="text-muted">角色ID</td><td><strong>' + id + '</strong></td></tr>' +
+                '<tr><td class="text-muted">角色名称</td><td><strong>' + name + '</strong></td></tr>' +
+                '<tr><td class="text-muted">角色描述</td><td>' + (desc || '--') + '</td></tr>' +
+                '<tr><td class="text-muted">类型</td><td>' + (isSystem ? '<span class="badge bg-warning text-dark">系统内置（不可修改/删除）</span>' : '<span class="badge bg-success">自定义角色</span>') + '</td></tr>' +
+                '</table>';
+
+            var actions = document.getElementById('roleActions');
+            if (isSystem) {
+                actions.innerHTML = '';
+            } else {
+                actions.innerHTML = '<div>' +
+                    '<button class="btn btn-outline-primary btn-sm me-2" data-bs-toggle="modal" data-bs-target="#roleModal" ' +
+                    'onclick="editRole(' + id + ', \'' + name + '\', \'' + (desc || '').replace(/'/g, "\\'") + '\')">' +
+                    '<i class="fas fa-edit me-1"></i>编辑</button>' +
+                    '<button class="btn btn-outline-danger btn-sm" onclick="deleteRole(' + id + ')">' +
+                    '<i class="fas fa-trash me-1"></i>删除</button>' +
+                    '</div>';
+            }
+        });
+    });
+
+    function editRole(id, name, desc) {
+        document.getElementById('roleId').value = id;
+        document.getElementById('roleName').value = name;
+        document.getElementById('roleDesc').value = desc;
+        document.getElementById('roleModalTitle').textContent = '编辑角色';
+    }
+
+    document.getElementById('saveRoleBtn').addEventListener('click', function() {
+        var id = document.getElementById('roleId').value;
+        var params = new URLSearchParams();
+        params.append('action', id ? 'edit' : 'add');
+        if (id) params.append('id', id);
+        params.append('name', document.getElementById('roleName').value);
+        params.append('description', document.getElementById('roleDesc').value);
+        params.append('_xsrf', xsrf);
+
+        fetch('/admin/roles/action', { method: 'POST', body: params })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') location.reload();
+                else alert(d.message);
+            });
+    });
+
+    function deleteRole(id) {
+        if (!confirm('确定要删除该角色吗？关联的权限将一并清除。')) return;
+        var params = new URLSearchParams();
+        params.append('action', 'delete');
+        params.append('id', id);
+        params.append('_xsrf', xsrf);
+        fetch('/admin/roles/action', { method: 'POST', body: params })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') location.reload();
+                else alert(d.message);
+            });
+    }
+</script>
+{% end %}

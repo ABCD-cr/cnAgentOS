@@ -3,7 +3,7 @@
 {% block body %}
 <div class="page-title">
     <h3>用户管理</h3>
-    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal" onclick="resetAddForm()">
         <i class="fas fa-plus me-1"></i> 新增用户
     </button>
 </div>
@@ -31,6 +31,7 @@
                         </th>
                         <th>ID</th>
                         <th>用户名</th>
+                        <th>角色</th>
                         <th>创建时间</th>
                         <th class="text-end pe-4">操作</th>
                     </tr>
@@ -39,22 +40,40 @@
                     {% for user in users %}
                     <tr>
                         <td class="ps-4">
-                            <input type="checkbox" class="form-check-input user-checkbox" value="{{ user['id'] }}">
+                            <input type="checkbox" class="form-check-input user-checkbox" value="{{ user['id'] }}"
+                                   {% if user['role_name'] == '超级管理员' %}disabled{% end %}>
                         </td>
                         <td>{{ user['id'] }}</td>
                         <td>
                             <span class="fw-bold">{{ user['username'] }}</span>
-                            {% if user['username'] == 'admin' %}
-                            <span class="badge bg-info ms-1">管理员</span>
+                            {% if user['role_name'] == '超级管理员' %}
+                            <span class="badge bg-warning text-dark ms-1">系统</span>
+                            {% end %}
+                        </td>
+                        <td>
+                            {% if user['role_name'] %}
+                            <span class="badge bg-info">{{ user['role_name'] }}</span>
+                            {% else %}
+                            <span class="text-muted">--</span>
                             {% end %}
                         </td>
                         <td><small class="text-muted">{{ user['create_at'] }}</small></td>
                         <td class="text-end pe-4">
-                            <button class="btn btn-outline-primary btn-sm me-1 edit-user" data-id="{{ user['id'] }}"
-                                data-username="{{ user['username'] }}">
+                            {% if user['role_name'] == '超级管理员' %}
+                            <button class="btn btn-outline-secondary btn-sm change-pwd-btn"
+                                    data-id="{{ user['id'] }}" data-username="{{ user['username'] }}">
+                                <i class="fas fa-key me-1"></i>改密
+                            </button>
+                            {% else %}
+                            <button class="btn btn-outline-primary btn-sm me-1 edit-user"
+                                    data-id="{{ user['id'] }}" data-username="{{ user['username'] }}"
+                                    data-role-id="{{ user['role_id'] or 0 }}">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            {% if user['username'] != 'admin' %}
+                            <button class="btn btn-outline-secondary btn-sm me-1 change-pwd-btn"
+                                    data-id="{{ user['id'] }}" data-username="{{ user['username'] }}">
+                                <i class="fas fa-key"></i>
+                            </button>
                             <button class="btn btn-outline-danger btn-sm delete-user" data-id="{{ user['id'] }}">
                                 <i class="fas fa-trash"></i>
                             </button>
@@ -100,12 +119,21 @@
             <div class="modal-body">
                 <form id="addUserForm">
                     <div class="mb-3">
-                        <label class="form-label">用户名</label>
+                        <label class="form-label">用户名 <span class="text-danger">*</span></label>
                         <input type="text" name="username" class="form-control" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">密码</label>
+                        <label class="form-label">密码 <span class="text-danger">*</span></label>
                         <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">角色</label>
+                        <select name="role_id" class="form-select">
+                            <option value="">-- 暂不分配 --</option>
+                            {% for r in roles %}
+                            <option value="{{ r['id'] }}">{{ r['name'] }}</option>
+                            {% end %}
+                        </select>
                     </div>
                 </form>
             </div>
@@ -129,8 +157,17 @@
                 <form id="editUserForm">
                     <input type="hidden" name="id" id="editUserId">
                     <div class="mb-3">
-                        <label class="form-label">用户名</label>
+                        <label class="form-label">用户名 <span class="text-danger">*</span></label>
                         <input type="text" name="username" id="editUsername" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">角色</label>
+                        <select name="role_id" id="editRoleId" class="form-select">
+                            <option value="">-- 暂不分配 --</option>
+                            {% for r in roles %}
+                            <option value="{{ r['id'] }}">{{ r['name'] }}</option>
+                            {% end %}
+                        </select>
                     </div>
                 </form>
             </div>
@@ -142,146 +179,167 @@
     </div>
 </div>
 
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePwdModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">修改密码 — <span id="changePwdUsername"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="changePwdUserId">
+                <div class="mb-3">
+                    <label class="form-label">新密码 <span class="text-danger">*</span></label>
+                    <input type="password" id="newPassword" class="form-control" required placeholder="请输入新密码">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-warning" id="confirmPwdBtn">确认修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% end %}
 
 {% block scripts %}
 <script>
-    // CSRF Token Helper
     function getCookie(name) {
         var r = document.cookie.match("\\b" + name + "=([^;]*)\\b");
         return r ? r[1] : undefined;
     }
-
     const xsrf = getCookie("_xsrf");
+
+    function resetAddForm() {
+        document.getElementById('addUserForm').reset();
+    }
 
     // Checkbox logic
     const selectAll = document.getElementById('selectAll');
-    const userCheckboxes = document.querySelectorAll('.user-checkbox');
+    const userCheckboxes = document.querySelectorAll('.user-checkbox:not([disabled])');
     const batchDeleteBtn = document.getElementById('batchDeleteBtn');
 
     function updateBatchDeleteBtn() {
-        const checkedCount = document.querySelectorAll('.user-checkbox:checked').length;
+        const checkedCount = document.querySelectorAll('.user-checkbox:not([disabled]):checked').length;
         batchDeleteBtn.disabled = checkedCount === 0;
     }
 
-    selectAll.addEventListener('change', function () {
-        userCheckboxes.forEach(cb => cb.checked = selectAll.checked);
+    selectAll.addEventListener('change', function() {
+        userCheckboxes.forEach(function(cb) { cb.checked = selectAll.checked; });
         updateBatchDeleteBtn();
     });
 
-    userCheckboxes.forEach(cb => {
+    userCheckboxes.forEach(function(cb) {
         cb.addEventListener('change', updateBatchDeleteBtn);
     });
 
     // Add User
-    document.getElementById('saveUserBtn').addEventListener('click', function () {
+    document.getElementById('saveUserBtn').addEventListener('click', function() {
         const form = document.getElementById('addUserForm');
         const formData = new FormData(form);
         formData.append('action', 'add');
         formData.append('_xsrf', xsrf);
-
         fetch('/admin/users/action', {
             method: 'POST',
             body: new URLSearchParams(formData)
         })
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    location.reload();
-                } else {
-                    alert(data.message);
-                }
-            });
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === 'success') location.reload();
+            else alert(d.message);
+        });
     });
 
     // Delete User
-    document.querySelectorAll('.delete-user').forEach(btn => {
-        btn.addEventListener('click', function () {
-            if (confirm('确定要删除该用户吗？')) {
-                const id = this.dataset.id;
-                const params = new URLSearchParams();
-                params.append('action', 'delete');
-                params.append('id', id);
-                params.append('_xsrf', xsrf);
-
-                fetch('/admin/users/action', {
-                    method: 'POST',
-                    body: params
-                })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.status === 'success') {
-                            location.reload();
-                        } else {
-                            alert(data.message);
-                        }
-                    });
-            }
+    document.querySelectorAll('.delete-user').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (!confirm('确定要删除该用户吗？')) return;
+            var params = new URLSearchParams();
+            params.append('action', 'delete');
+            params.append('id', this.dataset.id);
+            params.append('_xsrf', xsrf);
+            fetch('/admin/users/action', { method: 'POST', body: params })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.status === 'success') location.reload();
+                    else alert(d.message);
+                });
         });
     });
 
     // Batch Delete
-    batchDeleteBtn.addEventListener('click', function () {
-        if (confirm('确定要删除选中的用户吗？')) {
-            const checkedIds = Array.from(document.querySelectorAll('.user-checkbox:checked')).map(cb => cb.value);
-            const params = new URLSearchParams();
-            params.append('action', 'batch_delete');
-            checkedIds.forEach(id => params.append('ids[]', id));
-            params.append('_xsrf', xsrf);
-
-            fetch('/admin/users/action', {
-                method: 'POST',
-                body: params
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        location.reload();
-                    } else {
-                        alert(data.message);
-                    }
-                });
-        }
+    batchDeleteBtn.addEventListener('click', function() {
+        if (!confirm('确定要删除选中的用户吗？（系统用户将自动跳过）')) return;
+        var checkedIds = Array.from(document.querySelectorAll('.user-checkbox:not([disabled]):checked')).map(function(cb) { return cb.value; });
+        if (checkedIds.length === 0) return;
+        var params = new URLSearchParams();
+        params.append('action', 'batch_delete');
+        checkedIds.forEach(function(id) { params.append('ids[]', id); });
+        params.append('_xsrf', xsrf);
+        fetch('/admin/users/action', { method: 'POST', body: params })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') location.reload();
+                else alert(d.message);
+            });
     });
 
     // Edit User
-    const editModal = new bootstrap.Modal(document.getElementById('editUserModal'));
-    document.querySelectorAll('.edit-user').forEach(btn => {
-        btn.addEventListener('click', function () {
+    var editModalEl = document.getElementById('editUserModal');
+    var editModal = new bootstrap.Modal(editModalEl);
+    document.querySelectorAll('.edit-user').forEach(function(btn) {
+        btn.addEventListener('click', function() {
             document.getElementById('editUserId').value = this.dataset.id;
             document.getElementById('editUsername').value = this.dataset.username;
+            document.getElementById('editRoleId').value = this.dataset.roleId || '';
             editModal.show();
         });
     });
 
-    document.getElementById('updateUserBtn').addEventListener('click', function () {
-        const form = document.getElementById('editUserForm');
-        const formData = new FormData(form);
+    document.getElementById('updateUserBtn').addEventListener('click', function() {
+        var form = document.getElementById('editUserForm');
+        var formData = new FormData(form);
         formData.append('action', 'edit');
         formData.append('_xsrf', xsrf);
+        fetch('/admin/users/action', { method: 'POST', body: new URLSearchParams(formData) })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') location.reload();
+                else alert(d.message);
+            });
+    });
 
-        fetch('/admin/users/action', {
-            method: 'POST',
-            body: new URLSearchParams(formData)
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    location.reload();
-                } else {
-                    alert(data.message);
-                }
+    // Change Password
+    var changePwdModal = new bootstrap.Modal(document.getElementById('changePwdModal'));
+    document.querySelectorAll('.change-pwd-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            document.getElementById('changePwdUserId').value = this.dataset.id;
+            document.getElementById('changePwdUsername').textContent = this.dataset.username;
+            document.getElementById('newPassword').value = '';
+            changePwdModal.show();
+        });
+    });
+
+    document.getElementById('confirmPwdBtn').addEventListener('click', function() {
+        var pwd = document.getElementById('newPassword').value;
+        if (!pwd) { alert('请输入新密码'); return; }
+        var params = new URLSearchParams();
+        params.append('action', 'change_password');
+        params.append('id', document.getElementById('changePwdUserId').value);
+        params.append('password', pwd);
+        params.append('_xsrf', xsrf);
+        fetch('/admin/users/action', { method: 'POST', body: params })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') { alert(d.message); location.reload(); }
+                else alert(d.message);
             });
     });
 </script>
 <style>
-    .pagination .page-link {
-        color: #2c3e50;
-    }
-
-    .pagination .page-item.active .page-link {
-        background-color: #2c3e50;
-        border-color: #2c3e50;
-    }
+    .pagination .page-link { color: #2c3e50; }
+    .pagination .page-item.active .page-link { background-color: #2c3e50; border-color: #2c3e50; }
 </style>
 {% end %}

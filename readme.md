@@ -79,6 +79,16 @@
 - **后台登录**: [AdminLoginHandler](file:///c:/Users/27962/Desktop/202308360/day4/cnAgentOS/app/controllers/admin.py) (admin/admin888)。
 - **用户管理**: [UserManagementHandler](file:///c:/Users/27962/Desktop/202308360/day4/cnAgentOS/app/controllers/admin.py) 实现 CRUD 与分页。
 - **管理架构**: 采用侧边栏+工作区的经典管理布局。
+- **功能管理**: [FunctionManagementHandler](file:///c:/Users/27962/Desktop/202308360/day4/cnAgentOS/app/controllers/admin.py) 侧边栏菜单动态 CRUD，支持父级功能、排序值、Icon 配置。
+- **角色管理**: [RoleManagementHandler](file:///c:/Users/27962/Desktop/202308360/day4/cnAgentOS/app/controllers/admin.py) 二级联动布局（左侧列表 / 右侧详情），超级管理员内置不可删除。
+- **权限管理**: [PermissionManagementHandler](file:///c:/Users/27962/Desktop/202308360/day4/cnAgentOS/app/controllers/admin.py) 角色-功能映射授权（二级联动），支持逐项勾选、全选、清空。
+- **模型引擎**: `/admin/models` 橱窗式管理 OpenAI 兼容模型，支持对话测试、系统默认模型、Token 统计与流式配置。
+
+### 5.5 RBAC 数据模型
+- **roles**: 角色表 (id, name, description, is_system, create_at)
+- **functions**: 功能/菜单表 (id, name, url, icon, parent_id, sort_order, create_at)
+- **role_permissions**: 角色-功能映射表 (id, role_id, function_id)，唯一约束 UNIQUE(role_id, function_id)
+- 模型层统一由 [rbac.py](file:///c:/Users/27962/Desktop/202308360/day4/cnAgentOS/app/models/rbac.py) 提供 `RoleRepository`、`FunctionRepository`、`PermissionRepository`。
 
 ## 6. 开发环境与启动
 
@@ -89,9 +99,9 @@
    python -m venv venv
    .\venv\Scripts\activate  # Windows
    ```
-3. 安装依赖（目前主要为 Tornado）：
+3. 安装依赖（请在项目 `venv` 内执行，勿使用系统 Python）：
    ```bash
-   pip install tornado==6.5.5
+   .\venv\Scripts\pip install -r requirements.txt
    ```
 
 ### 6.2 启动程序

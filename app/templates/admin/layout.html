@@ -101,7 +101,7 @@
         <div class="sidebar-header">
             <i class="fas fa-robot me-2"></i> cnAgentOS
         </div>
-        <ul class="nav flex-column mt-3">
+        <ul class="nav flex-column mt-3" id="sidebarMenu">
             <li class="nav-item">
                 <a class="nav-link {% if request.path == '/admin/index' %}active{% end %}" href="/admin/index">
                     <i class="fas fa-tachometer-alt"></i> 控制台
@@ -113,8 +113,23 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="#">
-                    <i class="fas fa-cog"></i> 系统设置
+                <a class="nav-link {% if request.path == '/admin/functions' %}active{% end %}" href="/admin/functions">
+                    <i class="fas fa-th-list"></i> 功能管理
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/roles' %}active{% end %}" href="/admin/roles">
+                    <i class="fas fa-user-tag"></i> 角色管理
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/permissions' %}active{% end %}" href="/admin/permissions">
+                    <i class="fas fa-shield-alt"></i> 权限管理
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/models' %}active{% end %}" href="/admin/models">
+                    <i class="fas fa-brain"></i> 模型引擎
                 </a>
             </li>
         </ul>

@@ -1,0 +1,171 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<div class="page-title">
+    <h3>功能管理</h3>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#funcModal" onclick="resetFuncForm()">
+        <i class="fas fa-plus me-1"></i> 新增功能
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">ID</th>
+                        <th>功能名称</th>
+                        <th>URL 路径</th>
+                        <th>图标</th>
+                        <th>父级功能</th>
+                        <th>排序</th>
+                        <th>创建时间</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in functions %}
+                    <tr>
+                        <td class="ps-4">{{ f['id'] }}</td>
+                        <td><span class="fw-bold">{{ f['name'] }}</span></td>
+                        <td><code class="text-muted small">{{ f['url'] }}</code></td>
+                        <td><i class="{{ f['icon'] }}"></i> <span class="text-muted small">{{ f['icon'] }}</span></td>
+                        <td>
+                            {% set parent = None %}
+                            {% for p in functions %}
+                                {% if p['id'] == f['parent_id'] %}{% set parent = p %}{% end %}
+                            {% end %}
+                            {{ parent['name'] if parent else '--' }}
+                        </td>
+                        <td>{{ f['sort_order'] }}</td>
+                        <td><small class="text-muted">{{ f['create_at'] }}</small></td>
+                        <td class="text-end pe-4">
+                            <button class="btn btn-outline-primary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#funcModal"
+                                    onclick="editFunc({{ json_encode(f) }})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteFunc({{ f['id'] }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="funcModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="funcModalTitle">新增功能</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="funcId">
+                <div class="mb-3">
+                    <label class="form-label">功能名称 <span class="text-danger">*</span></label>
+                    <input type="text" id="funcName" class="form-control" placeholder="如：用户管理">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">URL 路径</label>
+                    <input type="text" id="funcUrl" class="form-control" placeholder="如：/admin/users">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">图标 Class</label>
+                    <input type="text" id="funcIcon" class="form-control" placeholder="如：fas fa-users">
+                    <small class="text-muted">参考 FontAwesome 图标名，如 fas fa-home</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">父级功能</label>
+                    <select id="funcParent" class="form-select">
+                        <option value="0">-- 顶级功能 --</option>
+                        {% for f in functions %}
+                            {% if f['parent_id'] == 0 %}
+                            <option value="{{ f['id'] }}">{{ f['name'] }}</option>
+                            {% end %}
+                        {% end %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">排序值</label>
+                    <input type="number" id="funcSort" class="form-control" value="0" min="0">
+                    <small class="text-muted">数值越小越靠前</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveFuncBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% end %}
+
+{% block scripts %}
+<script>
+    function getCookie(name) {
+        var r = document.cookie.match("\\b" + name + "=([^;]*)\\b");
+        return r ? r[1] : undefined;
+    }
+    const xsrf = getCookie("_xsrf");
+
+    function resetFuncForm() {
+        document.getElementById('funcId').value = '';
+        document.getElementById('funcName').value = '';
+        document.getElementById('funcUrl').value = '';
+        document.getElementById('funcIcon').value = '';
+        document.getElementById('funcParent').value = '0';
+        document.getElementById('funcSort').value = '0';
+        document.getElementById('funcModalTitle').textContent = '新增功能';
+    }
+
+    function editFunc(f) {
+        document.getElementById('funcId').value = f.id;
+        document.getElementById('funcName').value = f.name;
+        document.getElementById('funcUrl').value = f.url || '';
+        document.getElementById('funcIcon').value = f.icon || '';
+        document.getElementById('funcParent').value = f.parent_id || 0;
+        document.getElementById('funcSort').value = f.sort_order || 0;
+        document.getElementById('funcModalTitle').textContent = '编辑功能';
+    }
+
+    document.getElementById('saveFuncBtn').addEventListener('click', function() {
+        var id = document.getElementById('funcId').value;
+        var params = new URLSearchParams();
+        params.append('action', id ? 'edit' : 'add');
+        if (id) params.append('id', id);
+        params.append('name', document.getElementById('funcName').value);
+        params.append('url', document.getElementById('funcUrl').value);
+        params.append('icon', document.getElementById('funcIcon').value);
+        params.append('parent_id', document.getElementById('funcParent').value);
+        params.append('sort_order', document.getElementById('funcSort').value);
+        params.append('_xsrf', xsrf);
+
+        fetch('/admin/functions/action', { method: 'POST', body: params })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') location.reload();
+                else alert(d.message);
+            });
+    });
+
+    function deleteFunc(id) {
+        if (!confirm('确定要删除该功能吗？')) return;
+        var params = new URLSearchParams();
+        params.append('action', 'delete');
+        params.append('id', id);
+        params.append('_xsrf', xsrf);
+        fetch('/admin/functions/action', { method: 'POST', body: params })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') location.reload();
+                else alert(d.message);
+            });
+    }
+</script>
+{% end %}
