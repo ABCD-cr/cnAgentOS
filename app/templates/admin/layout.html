@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - 管理系统</title>
+    <link rel="stylesheet" href="{{ static_url('lib/bootstrap/bootstrap-5.3.8-dist/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ static_url('lib/fontawesome/fontawesome-free-5.15.4-web/css/all.min.css') }}">
+    <style>
+        :root {
+            --sidebar-width: 240px;
+            --topbar-height: 60px;
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+        }
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #f8f9fa;
+            overflow-x: hidden;
+        }
+        #sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background-color: var(--primary-color);
+            color: #fff;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+        #sidebar .sidebar-header {
+            height: var(--topbar-height);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0,0,0,0.1);
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        #sidebar .nav-link {
+            color: rgba(255,255,255,0.7);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            border-left: 4px solid transparent;
+            transition: all 0.2s;
+        }
+        #sidebar .nav-link:hover, #sidebar .nav-link.active {
+            background-color: rgba(255,255,255,0.1);
+            color: #fff;
+            border-left-color: var(--accent-color);
+        }
+        #sidebar .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        #main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        #topbar {
+            height: var(--topbar-height);
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 25px;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        .content-body {
+            padding: 25px;
+            flex-grow: 1;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+            border-radius: 8px;
+        }
+        .page-title {
+            margin-bottom: 25px;
+            font-weight: 600;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+    </style>
+    {% block head %}{% end %}
+</head>
+<body>
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-robot me-2"></i> cnAgentOS
+        </div>
+        <ul class="nav flex-column mt-3">
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/index' %}active{% end %}" href="/admin/index">
+                    <i class="fas fa-tachometer-alt"></i> 控制台
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/users' %}active{% end %}" href="/admin/users">
+                    <i class="fas fa-users"></i> 用户管理
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#">
+                    <i class="fas fa-cog"></i> 系统设置
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div id="main-content">
+        <header id="topbar">
+            <div class="breadcrumb-area">
+                <span class="text-muted">管理后台</span> / <span class="fw-bold">{{ title }}</span>
+            </div>
+            <div class="user-area dropdown">
+                <a href="#" class="text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown">
+                    <i class="fas fa-user-circle me-1"></i> {{ current_user }}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/"><i class="fas fa-home me-2"></i> 返回前台</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="/auth/logout"><i class="fas fa-sign-out-alt me-2"></i> 退出登录</a></li>
+                </ul>
+            </div>
+        </header>
+        
+        <div class="content-body">
+            {% block body %}{% end %}
+        </div>
+
+        <footer class="p-3 text-center text-muted small">
+            &copy; 2026 AI 智能瞭望与智能问数系统 - Powered by cnAgentOS
+        </footer>
+    </div>
+
+    <script src="{{ static_url('lib/bootstrap/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ static_url('js/base.js') }}"></script>
+    {% block scripts %}{% end %}
+</body>
+</html>

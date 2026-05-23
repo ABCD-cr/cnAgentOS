@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Database
+database/app.db
+
+# Frontend Dependencies (Localized)
+app/static/lib/bootstrap/
+app/static/lib/fontawesome/
+app/static/lib/superpowers-factory-bridge/
+
+# OS
+.DS_Store
+Thumbs.db
+tornado-6.5.5-cp39-abi3-win_amd64.whl

@@ -1,0 +1,287 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<div class="page-title">
+    <h3>用户管理</h3>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">
+        <i class="fas fa-plus me-1"></i> 新增用户
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white py-3">
+        <div class="row align-items-center">
+            <div class="col">
+                <button class="btn btn-danger btn-sm" id="batchDeleteBtn" disabled>
+                    <i class="fas fa-trash-alt me-1"></i> 批量删除
+                </button>
+            </div>
+            <div class="col-auto">
+                <span class="text-muted small">共 {{ total_count }} 条记录</span>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;" class="ps-4">
+                            <input type="checkbox" class="form-check-input" id="selectAll">
+                        </th>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>创建时间</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td class="ps-4">
+                            <input type="checkbox" class="form-check-input user-checkbox" value="{{ user['id'] }}">
+                        </td>
+                        <td>{{ user['id'] }}</td>
+                        <td>
+                            <span class="fw-bold">{{ user['username'] }}</span>
+                            {% if user['username'] == 'admin' %}
+                            <span class="badge bg-info ms-1">管理员</span>
+                            {% end %}
+                        </td>
+                        <td><small class="text-muted">{{ user['create_at'] }}</small></td>
+                        <td class="text-end pe-4">
+                            <button class="btn btn-outline-primary btn-sm me-1 edit-user" data-id="{{ user['id'] }}"
+                                data-username="{{ user['username'] }}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            {% if user['username'] != 'admin' %}
+                            <button class="btn btn-outline-danger btn-sm delete-user" data-id="{{ user['id'] }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            {% end %}
+                        </td>
+                    </tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer bg-white py-3">
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item {% if page <= 1 %}disabled{% end %}">
+                    <a class="page-link" href="?page={{ page - 1 }}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% for p in range(1, total_pages + 1) %}
+                <li class="page-item {% if p == page %}active{% end %}">
+                    <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+                </li>
+                {% end %}
+                <li class="page-item {% if page >= total_pages %}disabled{% end %}">
+                    <a class="page-link" href="?page={{ page + 1 }}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addUserForm">
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveUserBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">修改用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editUserForm">
+                    <input type="hidden" name="id" id="editUserId">
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" name="username" id="editUsername" class="form-control" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="updateUserBtn">更新</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% end %}
+
+{% block scripts %}
+<script>
+    // CSRF Token Helper
+    function getCookie(name) {
+        var r = document.cookie.match("\\b" + name + "=([^;]*)\\b");
+        return r ? r[1] : undefined;
+    }
+
+    const xsrf = getCookie("_xsrf");
+
+    // Checkbox logic
+    const selectAll = document.getElementById('selectAll');
+    const userCheckboxes = document.querySelectorAll('.user-checkbox');
+    const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+
+    function updateBatchDeleteBtn() {
+        const checkedCount = document.querySelectorAll('.user-checkbox:checked').length;
+        batchDeleteBtn.disabled = checkedCount === 0;
+    }
+
+    selectAll.addEventListener('change', function () {
+        userCheckboxes.forEach(cb => cb.checked = selectAll.checked);
+        updateBatchDeleteBtn();
+    });
+
+    userCheckboxes.forEach(cb => {
+        cb.addEventListener('change', updateBatchDeleteBtn);
+    });
+
+    // Add User
+    document.getElementById('saveUserBtn').addEventListener('click', function () {
+        const form = document.getElementById('addUserForm');
+        const formData = new FormData(form);
+        formData.append('action', 'add');
+        formData.append('_xsrf', xsrf);
+
+        fetch('/admin/users/action', {
+            method: 'POST',
+            body: new URLSearchParams(formData)
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    location.reload();
+                } else {
+                    alert(data.message);
+                }
+            });
+    });
+
+    // Delete User
+    document.querySelectorAll('.delete-user').forEach(btn => {
+        btn.addEventListener('click', function () {
+            if (confirm('确定要删除该用户吗？')) {
+                const id = this.dataset.id;
+                const params = new URLSearchParams();
+                params.append('action', 'delete');
+                params.append('id', id);
+                params.append('_xsrf', xsrf);
+
+                fetch('/admin/users/action', {
+                    method: 'POST',
+                    body: params
+                })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            location.reload();
+                        } else {
+                            alert(data.message);
+                        }
+                    });
+            }
+        });
+    });
+
+    // Batch Delete
+    batchDeleteBtn.addEventListener('click', function () {
+        if (confirm('确定要删除选中的用户吗？')) {
+            const checkedIds = Array.from(document.querySelectorAll('.user-checkbox:checked')).map(cb => cb.value);
+            const params = new URLSearchParams();
+            params.append('action', 'batch_delete');
+            checkedIds.forEach(id => params.append('ids[]', id));
+            params.append('_xsrf', xsrf);
+
+            fetch('/admin/users/action', {
+                method: 'POST',
+                body: params
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        location.reload();
+                    } else {
+                        alert(data.message);
+                    }
+                });
+        }
+    });
+
+    // Edit User
+    const editModal = new bootstrap.Modal(document.getElementById('editUserModal'));
+    document.querySelectorAll('.edit-user').forEach(btn => {
+        btn.addEventListener('click', function () {
+            document.getElementById('editUserId').value = this.dataset.id;
+            document.getElementById('editUsername').value = this.dataset.username;
+            editModal.show();
+        });
+    });
+
+    document.getElementById('updateUserBtn').addEventListener('click', function () {
+        const form = document.getElementById('editUserForm');
+        const formData = new FormData(form);
+        formData.append('action', 'edit');
+        formData.append('_xsrf', xsrf);
+
+        fetch('/admin/users/action', {
+            method: 'POST',
+            body: new URLSearchParams(formData)
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    location.reload();
+                } else {
+                    alert(data.message);
+                }
+            });
+    });
+</script>
+<style>
+    .pagination .page-link {
+        color: #2c3e50;
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: #2c3e50;
+        border-color: #2c3e50;
+    }
+</style>
+{% end %}
