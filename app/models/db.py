@@ -1,4 +1,5 @@
 # 数据库链接与建表
+import json
 import os
 import sqlite3
 
@@ -105,7 +106,84 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS watch_sources(
+                id integer PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                url_template TEXT NOT NULL,
+                headers_json TEXT DEFAULT '{}',
+                parser_type TEXT DEFAULT 'baidu_news',
+                page_step INTEGER DEFAULT 10,
+                allowed_host TEXT DEFAULT '',
+                is_active INTEGER DEFAULT 1,
+                sort_order INTEGER DEFAULT 0,
+                create_at TEXT NOT NULL DEFAULT(datetime('now')),
+                update_at TEXT NOT NULL DEFAULT(datetime('now'))
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS watch_collected_data(
+                id integer PRIMARY KEY AUTOINCREMENT,
+                source_id INTEGER NOT NULL,
+                source_name TEXT DEFAULT '',
+                keyword TEXT DEFAULT '',
+                title TEXT NOT NULL,
+                url TEXT DEFAULT '',
+                summary TEXT DEFAULT '',
+                page_offset INTEGER DEFAULT 0,
+                batch_id TEXT DEFAULT '',
+                create_at TEXT NOT NULL DEFAULT(datetime('now'))
+            )
+            """
+        )
         conn.commit()
+
+
+def _seed_function_menu(conn, super_role_id: int, menu: tuple):
+    name, url, icon, sort_order = menu
+    row = conn.execute("SELECT id FROM functions WHERE url = ? LIMIT 1", (url,)).fetchone()
+    if not row:
+        conn.execute(
+            "INSERT INTO functions(name, url, icon, parent_id, sort_order) VALUES(?,?,?,?,?)",
+            (name, url, icon, 0, sort_order),
+        )
+        row = conn.execute("SELECT id FROM functions WHERE url = ? LIMIT 1", (url,)).fetchone()
+    if row:
+        conn.execute(
+            "INSERT OR IGNORE INTO role_permissions(role_id, function_id) VALUES(?, ?)",
+            (super_role_id, row["id"]),
+        )
+
+
+def _seed_baidu_watch_source(conn):
+    from app.services.watch_scraper import DEFAULT_BAIDU_HEADERS
+
+    row = conn.execute("SELECT id FROM watch_sources WHERE name = ?", ("百度新闻",)).fetchone()
+    if row:
+        return
+    headers = dict(DEFAULT_BAIDU_HEADERS)
+    conn.execute(
+        """INSERT INTO watch_sources(
+            name, description, url_template, headers_json, parser_type,
+            page_step, allowed_host, is_active, sort_order
+        ) VALUES(?,?,?,?,?,?,?,?,?)""",
+        (
+            "百度新闻",
+            "百度搜索新闻采集；页码参数 pn 每页递增 10（0=第1页）。请在 Headers 中配置有效 Cookie。",
+            "https://www.baidu.com/s?wd={keyword}&pn={page}",
+            json.dumps(headers, ensure_ascii=False),
+            "baidu_news",
+            10,
+            "www.baidu.com",
+            1,
+            1,
+        ),
+    )
+
 
 def init_seed_data():
     with get_connection() as conn:
@@ -148,6 +226,19 @@ def init_seed_data():
                 "INSERT OR IGNORE INTO role_permissions(role_id, function_id) VALUES(?, ?)",
                 (super_role_id, model_menu["id"]),
             )
+        _seed_function_menu(
+            conn, super_role_id,
+            ("瞭望数据源", "/admin/watch/sources", "fas fa-rss", 7),
+        )
+        _seed_function_menu(
+            conn, super_role_id,
+            ("瞭望采集", "/admin/watch/collect", "fas fa-satellite-dish", 8),
+        )
+        _seed_function_menu(
+            conn, super_role_id,
+            ("数据仓库", "/admin/warehouse", "fas fa-database", 9),
+        )
+        _seed_baidu_watch_source(conn)
         admin_user = conn.execute("SELECT id, role_id FROM users WHERE username = 'admin'").fetchone()
         if admin_user and admin_user["role_id"] is None:
             conn.execute("UPDATE users SET role_id = ? WHERE id = ?", (super_role_id, admin_user["id"]))

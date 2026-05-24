@@ -19,6 +19,14 @@ from app.controllers.admin import FunctionActionHandler, RoleActionHandler, Perm
 from app.controllers.admin import SidebarMenuHandler
 from app.controllers.admin import ModelEngineManagementHandler, ModelEngineActionHandler
 from app.controllers.admin import ModelEngineStreamTestHandler
+from app.controllers.watch import (
+    WatchSourceManagementHandler,
+    WatchSourceActionHandler,
+    WatchCollectHandler,
+    WatchCollectActionHandler,
+    WarehouseHandler,
+    WarehouseActionHandler,
+)
 #引入db - model层
 from app.models.rbac import RoleRepository
 from app.models.db import init_db, init_seed_data
@@ -104,6 +112,12 @@ def make_app():
             (r"/admin/models", ModelEngineManagementHandler),
             (r"/admin/models/action", ModelEngineActionHandler),
             (r"/admin/models/stream", ModelEngineStreamTestHandler),
+            (r"/admin/watch/sources", WatchSourceManagementHandler),
+            (r"/admin/watch/sources/action", WatchSourceActionHandler),
+            (r"/admin/watch/collect", WatchCollectHandler),
+            (r"/admin/watch/collect/action", WatchCollectActionHandler),
+            (r"/admin/warehouse", WarehouseHandler),
+            (r"/admin/warehouse/action", WarehouseActionHandler),
         ], **settings)
 
 if __name__ == "__main__":

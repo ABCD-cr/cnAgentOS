@@ -1,0 +1,120 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<div class="page-title">
+    <h3>数据仓库</h3>
+    <div class="d-flex gap-2">
+        <a href="/admin/watch/collect" class="btn btn-outline-primary btn-sm"><i class="fas fa-satellite-dish me-1"></i>瞭望采集</a>
+        <button class="btn btn-danger btn-sm" id="batchDeleteBtn" disabled><i class="fas fa-trash me-1"></i>批量删除</button>
+    </div>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+    <div class="col-auto flex-grow-1">
+        <input type="text" name="q" class="form-control" placeholder="搜索关键字/标题/摘要" value="{{ q }}">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">搜索</button>
+    </div>
+</form>
+
+<div class="alert alert-secondary small py-2">
+    <i class="fas fa-robot me-1"></i> AI 深度采集功能将在后续任务中开放。
+</div>
+
+<div class="card">
+    <div class="card-header bg-white py-2 d-flex justify-content-between">
+        <span class="text-muted small">共 {{ total_count }} 条</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4" style="width:40px"><input type="checkbox" class="form-check-input" id="selectAll"></th>
+                        <th>ID</th>
+                        <th>标题</th>
+                        <th>来源</th>
+                        <th>关键字</th>
+                        <th>页码</th>
+                        <th>采集时间</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td class="ps-4"><input type="checkbox" class="form-check-input row-cb" value="{{ r['id'] }}"></td>
+                        <td>{{ r['id'] }}</td>
+                        <td style="max-width:280px">
+                            <a href="{{ r['url'] }}" target="_blank" rel="noopener" class="fw-bold text-decoration-none">{{ r['title'][:80] }}</a>
+                            {% if r['summary'] %}<br><small class="text-muted">{{ r['summary'][:100] }}</small>{% end %}
+                        </td>
+                        <td><span class="badge bg-info">{{ r['source_name'] }}</span></td>
+                        <td>{{ r['keyword'] }}</td>
+                        <td>pn={{ r['page_offset'] }}</td>
+                        <td><small>{{ r['create_at'] }}</small></td>
+                        <td class="text-end pe-4">
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-del" data-id="{{ r['id'] }}"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-5">暂无数据，请先进行 <a href="/admin/watch/collect">瞭望采集</a></td></tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if total_pages > 1 %}
+    <div class="card-footer bg-white">
+        <nav>
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item {% if page <= 1 %}disabled{% end %}">
+                    <a class="page-link" href="?page={{ page - 1 }}&q={{ q }}">&laquo;</a>
+                </li>
+                {% for p in range(1, total_pages + 1) %}
+                <li class="page-item {% if p == page %}active{% end %}">
+                    <a class="page-link" href="?page={{ p }}&q={{ q }}">{{ p }}</a>
+                </li>
+                {% end %}
+                <li class="page-item {% if page >= total_pages %}disabled{% end %}">
+                    <a class="page-link" href="?page={{ page + 1 }}&q={{ q }}">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% end %}
+</div>
+{% end %}
+
+{% block scripts %}
+<script>
+const xsrf = document.cookie.match(/\b_xsrf=([^;]*)/)?.[1];
+function post(p) { p.append('_xsrf', xsrf); return fetch('/admin/warehouse/action', { method: 'POST', body: p }).then(r => r.json()); }
+
+const selectAll = document.getElementById('selectAll');
+const rowCbs = document.querySelectorAll('.row-cb');
+const batchBtn = document.getElementById('batchDeleteBtn');
+function upd() { batchBtn.disabled = !document.querySelectorAll('.row-cb:checked').length; }
+if (selectAll) {
+    selectAll.onchange = () => { rowCbs.forEach(c => { c.checked = selectAll.checked; }); upd(); };
+    rowCbs.forEach(c => c.onchange = upd);
+}
+batchBtn.onclick = function() {
+    if (!confirm('确定批量删除？')) return;
+    const p = new URLSearchParams();
+    p.append('action', 'batch_delete');
+    document.querySelectorAll('.row-cb:checked').forEach(c => p.append('ids[]', c.value));
+    post(p).then(d => { if (d.status === 'success') location.reload(); else alert(d.message); });
+};
+document.querySelectorAll('.btn-del').forEach(btn => {
+    btn.onclick = function() {
+        if (!confirm('确定删除？')) return;
+        const p = new URLSearchParams();
+        p.append('action', 'delete');
+        p.append('id', this.dataset.id);
+        post(p).then(d => { if (d.status === 'success') location.reload(); });
+    };
+});
+</script>
+{% end %}

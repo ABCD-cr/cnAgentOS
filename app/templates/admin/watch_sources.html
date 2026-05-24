@@ -1,0 +1,199 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<div class="page-title">
+    <h3>瞭望数据源</h3>
+    <div>
+        <a href="/admin/watch/collect" class="btn btn-outline-primary btn-sm me-2"><i class="fas fa-satellite-dish me-1"></i>去采集</a>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#sourceModal" onclick="resetSourceForm()">
+            <i class="fas fa-plus me-1"></i> 新增数据源
+        </button>
+    </div>
+</div>
+
+<div class="alert alert-info small">
+    <strong>动态参数：</strong> URL 模板使用 <code>{keyword}</code> / <code>{关键字}</code> 与 <code>{page}</code> / <code>{页码}</code>。
+    百度新闻示例：<code>https://www.baidu.com/s?wd={keyword}&pn={page}</code>，页码步长默认 10（0、10、20…）。
+    请在 Headers JSON 中自行配置 Cookie（勿提交到 Git）。
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">ID</th>
+                        <th>名称</th>
+                        <th>URL 模板</th>
+                        <th>解析器</th>
+                        <th>页码步长</th>
+                        <th>白名单主机</th>
+                        <th>状态</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in sources %}
+                    <tr>
+                        <td class="ps-4">{{ s['id'] }}</td>
+                        <td>
+                            <span class="fw-bold">{{ s['name'] }}</span>
+                            {% if s['description'] %}<br><small class="text-muted">{{ s['description'][:60] }}</small>{% end %}
+                        </td>
+                        <td><code class="small">{{ s['url_template'][:50] }}…</code></td>
+                        <td><span class="badge bg-secondary">{{ s['parser_type'] }}</span></td>
+                        <td>{{ s['page_step'] }}</td>
+                        <td>{{ s['allowed_host'] }}</td>
+                        <td>{% if s['is_active'] %}<span class="badge bg-success">启用</span>{% else %}<span class="badge bg-secondary">禁用</span>{% end %}</td>
+                        <td class="text-end pe-4">
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit" data-id="{{ s['id'] }}"><i class="fas fa-edit"></i></button>
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-del" data-id="{{ s['id'] }}"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">暂无数据源</td></tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="sourceModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="sourceModalTitle">新增数据源</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="sourceId">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">名称 *</label>
+                        <input type="text" id="sourceName" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">白名单主机</label>
+                        <input type="text" id="sourceHost" class="form-control" placeholder="www.baidu.com">
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label">URL 模板 *</label>
+                        <input type="text" id="sourceUrl" class="form-control font-monospace"
+                               placeholder="https://www.baidu.com/s?wd={keyword}&pn={page}">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">解析器</label>
+                        <select id="sourceParser" class="form-select">
+                            <option value="baidu_news">baidu_news</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">页码步长 (pn 增量)</label>
+                        <input type="number" id="sourcePageStep" class="form-control" value="10" min="1">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">排序</label>
+                        <input type="number" id="sourceSort" class="form-control" value="0">
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label">说明</label>
+                        <textarea id="sourceDesc" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label">Request Headers (JSON)</label>
+                        <textarea id="sourceHeaders" class="form-control font-monospace" rows="12"></textarea>
+                        <button type="button" class="btn btn-link btn-sm p-0" onclick="fillDefaultHeaders()">填入默认 Header 模板</button>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="sourceActive" checked>
+                            <label class="form-check-label" for="sourceActive">启用</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveSourceBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% end %}
+
+{% block scripts %}
+<script>
+const xsrf = document.cookie.match(/\b_xsrf=([^;]*)/)?.[1];
+const defaultHeaders = {{ default_headers_json }};
+const modal = new bootstrap.Modal(document.getElementById('sourceModal'));
+
+function post(p) { p.append('_xsrf', xsrf); return fetch('/admin/watch/sources/action', { method: 'POST', body: p }).then(r => r.json()); }
+
+function resetSourceForm() {
+    document.getElementById('sourceModalTitle').textContent = '新增数据源';
+    document.getElementById('sourceId').value = '';
+    document.getElementById('sourceName').value = '';
+    document.getElementById('sourceUrl').value = 'https://www.baidu.com/s?wd={keyword}&pn={page}';
+    document.getElementById('sourceHost').value = 'www.baidu.com';
+    document.getElementById('sourceParser').value = 'baidu_news';
+    document.getElementById('sourcePageStep').value = '10';
+    document.getElementById('sourceSort').value = '0';
+    document.getElementById('sourceDesc').value = '';
+    document.getElementById('sourceHeaders').value = JSON.stringify(defaultHeaders, null, 2);
+    document.getElementById('sourceActive').checked = true;
+}
+
+function fillDefaultHeaders() {
+    document.getElementById('sourceHeaders').value = JSON.stringify(defaultHeaders, null, 2);
+}
+
+document.getElementById('saveSourceBtn').onclick = function() {
+    const p = new URLSearchParams();
+    const id = document.getElementById('sourceId').value;
+    p.append('action', id ? 'edit' : 'add');
+    if (id) p.append('id', id);
+    p.append('name', document.getElementById('sourceName').value);
+    p.append('url_template', document.getElementById('sourceUrl').value);
+    p.append('allowed_host', document.getElementById('sourceHost').value);
+    p.append('parser_type', document.getElementById('sourceParser').value);
+    p.append('page_step', document.getElementById('sourcePageStep').value);
+    p.append('sort_order', document.getElementById('sourceSort').value);
+    p.append('description', document.getElementById('sourceDesc').value);
+    p.append('headers_json', document.getElementById('sourceHeaders').value);
+    p.append('is_active', document.getElementById('sourceActive').checked ? '1' : '0');
+    post(p).then(d => { if (d.status === 'success') location.reload(); else alert(d.message); });
+};
+
+document.querySelectorAll('.btn-edit').forEach(btn => {
+    btn.onclick = function() {
+        const p = new URLSearchParams(); p.append('action', 'get'); p.append('id', this.dataset.id);
+        post(p).then(d => {
+            if (d.status !== 'success') return alert(d.message);
+            const s = d.source;
+            document.getElementById('sourceModalTitle').textContent = '编辑数据源';
+            document.getElementById('sourceId').value = s.id;
+            document.getElementById('sourceName').value = s.name;
+            document.getElementById('sourceUrl').value = s.url_template;
+            document.getElementById('sourceHost').value = s.allowed_host || '';
+            document.getElementById('sourceParser').value = s.parser_type;
+            document.getElementById('sourcePageStep').value = s.page_step;
+            document.getElementById('sourceSort').value = s.sort_order;
+            document.getElementById('sourceDesc').value = s.description || '';
+            document.getElementById('sourceHeaders').value = s.headers_json || '{}';
+            document.getElementById('sourceActive').checked = s.is_active === 1;
+            modal.show();
+        });
+    };
+});
+
+document.querySelectorAll('.btn-del').forEach(btn => {
+    btn.onclick = function() {
+        if (!confirm('确定删除？关联采集数据将一并删除')) return;
+        const p = new URLSearchParams(); p.append('action', 'delete'); p.append('id', this.dataset.id);
+        post(p).then(d => { if (d.status === 'success') location.reload(); else alert(d.message); });
+    };
+});
+</script>
+{% end %}

@@ -2,19 +2,70 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
+.Python
 venv/
 .venv/
+env/
+.env/
 
-# Database
-database/app.db
+# 环境变量与密钥（API Key、Cookie Secret 等）
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+*.pem
+*.key
+config.local.json
+local_settings.py
 
-# Frontend Dependencies (Localized)
+# 数据库（含用户密码哈希、模型 API Key、采集源 Cookie 等）
+database/
+*.db
+*.sqlite
+*.sqlite3
+
+# 本地任务/笔记（可能含 API Key、Cookie 等）
+任务.txt
+任务*.txt
+*.local.txt
+
+# 项目打包/备份（可能内含 database、密钥或 Cookie）
+day5*.zip
+*aiAgentOS*.zip
+*-backup.zip
+
+# IDE / 编辑器本地配置
+.cursor/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Kiro / 本地规格草稿
+.kiro/
+
+# 日志与临时文件
+*.log
+logs/
+tmp/
+temp/
+
+# Frontend Dependencies（本地化解压目录，体积大）
 app/static/lib/bootstrap/
 app/static/lib/fontawesome/
 app/static/lib/superpowers-factory-bridge/
 
+# 前端依赖压缩包（可选保留 dist 内 zip 作备份；若不上传可取消下行注释）
+# app/static/dist/*.zip
+
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# 本地安装包
+*.whl
 tornado-6.5.5-cp39-abi3-win_amd64.whl
-任务.txt

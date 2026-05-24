@@ -132,6 +132,21 @@
                     <i class="fas fa-brain"></i> 模型引擎
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/watch/sources' %}active{% end %}" href="/admin/watch/sources">
+                    <i class="fas fa-rss"></i> 瞭望数据源
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/watch/collect' %}active{% end %}" href="/admin/watch/collect">
+                    <i class="fas fa-satellite-dish"></i> 瞭望采集
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/admin/warehouse' %}active{% end %}" href="/admin/warehouse">
+                    <i class="fas fa-database"></i> 数据仓库
+                </a>
+            </li>
         </ul>
     </div>
 

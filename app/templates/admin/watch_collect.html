@@ -1,0 +1,269 @@
+{% extends "layout.html" %}
+
+{% block head %}
+<style>
+    .collect-page { margin: -25px; min-height: calc(100vh - 120px); }
+    .collect-hero {
+        background: radial-gradient(ellipse at 20% 20%, #1e3a5f 0%, #0a0e17 45%, #000 100%);
+        padding: 48px 24px 32px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    .collect-hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v60H0z' fill='none'/%3E%3Ccircle cx='30' cy='30' r='1' fill='%23ffffff08'/%3E%3C/svg%3E");
+    }
+    .collect-logo {
+        font-size: 2rem;
+        font-weight: 800;
+        background: linear-gradient(90deg, #00f5ff, #7b2ff7, #f107a3);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: 2px;
+    }
+    .search-box {
+        max-width: 720px;
+        margin: 28px auto 0;
+        position: relative;
+        z-index: 1;
+    }
+    .search-input {
+        width: 100%;
+        padding: 18px 24px 18px 52px;
+        font-size: 1.1rem;
+        border: 2px solid rgba(0, 245, 255, 0.35);
+        border-radius: 50px;
+        background: rgba(255,255,255,0.06);
+        color: #fff;
+        outline: none;
+        transition: box-shadow 0.3s, border-color 0.3s;
+    }
+    .search-input:focus {
+        border-color: #00f5ff;
+        box-shadow: 0 0 32px rgba(0, 245, 255, 0.25);
+    }
+    .search-icon {
+        position: absolute;
+        left: 22px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #00f5ff;
+        font-size: 1.2rem;
+    }
+    .collect-panel {
+        max-width: 900px;
+        margin: -24px auto 0;
+        padding: 0 20px 40px;
+        position: relative;
+        z-index: 2;
+    }
+    .panel-card {
+        background: rgba(15, 20, 35, 0.92);
+        border: 1px solid rgba(123, 47, 247, 0.35);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        color: #c8d6e5;
+    }
+    .panel-title {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: #7b8fa3;
+        margin-bottom: 16px;
+    }
+    .source-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        margin-bottom: 10px;
+        background: rgba(255,255,255,0.04);
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.06);
+    }
+    .source-toggle label { margin: 0; cursor: pointer; flex: 1; }
+    .switch {
+        position: relative;
+        width: 48px;
+        height: 26px;
+        flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+        position: absolute;
+        inset: 0;
+        background: #334155;
+        border-radius: 26px;
+        transition: 0.3s;
+        cursor: pointer;
+    }
+    .slider::before {
+        content: '';
+        position: absolute;
+        height: 20px;
+        width: 20px;
+        left: 3px;
+        bottom: 3px;
+        background: #fff;
+        border-radius: 50%;
+        transition: 0.3s;
+    }
+    .switch input:checked + .slider {
+        background: linear-gradient(90deg, #00f5ff, #7b2ff7);
+    }
+    .switch input:checked + .slider::before { transform: translateX(22px); }
+    .param-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 20px; }
+    .param-item { flex: 1; min-width: 140px; }
+    .param-item label { font-size: 0.8rem; color: #7b8fa3; display: block; margin-bottom: 6px; }
+    .param-item input {
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(0,245,255,0.25);
+        background: rgba(0,0,0,0.3);
+        color: #fff;
+    }
+    .btn-collect {
+        width: 100%;
+        margin-top: 24px;
+        padding: 14px;
+        font-size: 1rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #00f5ff, #7b2ff7);
+        color: #0a0e17;
+        cursor: pointer;
+        transition: transform 0.2s, opacity 0.2s;
+    }
+    .btn-collect:hover { transform: translateY(-2px); opacity: 0.95; }
+    .btn-collect:disabled { opacity: 0.5; cursor: not-allowed; }
+    .log-area {
+        margin-top: 20px;
+        max-height: 200px;
+        overflow-y: auto;
+        font-family: ui-monospace, monospace;
+        font-size: 0.78rem;
+        background: #000;
+        border-radius: 10px;
+        padding: 12px;
+        color: #5eead4;
+        display: none;
+    }
+    .log-area.show { display: block; }
+    #main-content .content-body { padding: 0; }
+    #topbar { display: none; }
+    #sidebar { display: none; }
+    #main-content { margin-left: 0; }
+    .collect-back {
+        position: absolute;
+        top: 16px;
+        left: 20px;
+        z-index: 10;
+        color: rgba(255,255,255,0.7);
+        text-decoration: none;
+        font-size: 0.9rem;
+    }
+    .collect-back:hover { color: #00f5ff; }
+</style>
+{% end %}
+
+{% block body %}
+<div class="collect-page">
+    <a href="/admin/watch/sources" class="collect-back"><i class="fas fa-arrow-left me-1"></i> 数据源管理</a>
+    <div class="collect-hero">
+        <div class="collect-logo"><i class="fas fa-satellite-dish me-2"></i>瞭望采集</div>
+        <p class="text-white-50 mt-2 mb-0 small">智能数据采集 · 多源并行 · 参数化 URL</p>
+        <div class="search-box">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="keyword" class="search-input" placeholder="输入采集关键字，例如：四川农业大学" autocomplete="off">
+        </div>
+    </div>
+
+    <div class="collect-panel">
+        <div class="panel-card">
+            <div class="panel-title">采集源（开关选择）</div>
+            {% for s in sources %}
+            <div class="source-toggle">
+                <label for="src{{ s['id'] }}">{{ s['name'] }} <small class="text-muted">· {{ s['allowed_host'] }}</small></label>
+                <label class="switch">
+                    <input type="checkbox" class="source-cb" id="src{{ s['id'] }}" value="{{ s['id'] }}" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            {% else %}
+            <p class="text-muted">暂无启用数据源，请先在 <a href="/admin/watch/sources">瞭望数据源</a> 中配置。</p>
+            {% end %}
+
+            <div class="param-row">
+                <div class="param-item">
+                    <label>采集页数（pn 0,10,20…）</label>
+                    <input type="number" id="pageCount" value="1" min="1" max="20">
+                </div>
+                <div class="param-item">
+                    <label>每页有效条数（解析上限）</label>
+                    <input type="number" id="itemsPerPage" value="10" min="1" max="50">
+                </div>
+            </div>
+
+            <button type="button" class="btn-collect" id="btnCollect" {% if not sources %}disabled{% end %}>
+                <i class="fas fa-bolt me-2"></i>开始采集
+            </button>
+            <div class="log-area" id="logArea"></div>
+        </div>
+        <p class="text-center mt-3">
+            <a href="/admin/warehouse" class="text-info small">查看数据仓库 →</a>
+        </p>
+    </div>
+</div>
+{% end %}
+
+{% block scripts %}
+<script>
+const xsrf = document.cookie.match(/\b_xsrf=([^;]*)/)?.[1];
+document.getElementById('btnCollect').onclick = function() {
+    const kw = document.getElementById('keyword').value.trim();
+    if (!kw) { alert('请输入关键字'); return; }
+    const ids = Array.from(document.querySelectorAll('.source-cb:checked')).map(c => c.value);
+    if (!ids.length) { alert('请至少选择一个采集源'); return; }
+
+    const btn = this;
+    btn.disabled = true;
+    const log = document.getElementById('logArea');
+    log.classList.add('show');
+    log.textContent = '采集中…\n';
+
+    const p = new URLSearchParams();
+    p.append('keyword', kw);
+    p.append('page_count', document.getElementById('pageCount').value);
+    p.append('items_per_page', document.getElementById('itemsPerPage').value);
+    ids.forEach(id => p.append('source_ids[]', id));
+    p.append('_xsrf', xsrf);
+
+    fetch('/admin/watch/collect/action', { method: 'POST', body: p })
+        .then(r => r.json())
+        .then(d => {
+            btn.disabled = false;
+            if (d.logs) log.textContent += d.logs.join('\n') + '\n';
+            log.textContent += d.message || '';
+            if (d.status === 'success' && d.total > 0) {
+                if (confirm(d.message + '\n是否前往数据仓库查看？')) {
+                    location.href = '/admin/warehouse?q=' + encodeURIComponent(kw);
+                }
+            } else if (d.status === 'error') {
+                alert(d.message);
+            }
+        })
+        .catch(e => { btn.disabled = false; log.textContent += '请求失败: ' + e; });
+};
+
+document.getElementById('keyword').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('btnCollect').click();
+});
+</script>
+{% end %}
